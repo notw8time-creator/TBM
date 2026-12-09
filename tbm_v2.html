@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A현장 작업 전 안전점검 (TBM)</title>
+<style>
+  :root{--main:#F37321;--soft:#FFF1E8}
+  body{font-family:"Malgun Gothic","Noto Sans KR",sans-serif;background:#f4f5f7;margin:0;padding:24px;color:#1b2430}
+  .box{max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  h1{font-size:22px;margin:0 0 4px;color:var(--main)}
+  .sub{color:#6b7480;font-size:14px;margin-bottom:18px}
+  .add{display:flex;gap:8px;margin-bottom:14px}
+  .add input{flex:1;padding:10px 12px;border:1px solid #dde1e6;border-radius:10px;font:inherit}
+  .add button,.del{border:0;border-radius:10px;background:var(--main);color:#fff;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .del{background:#eceff2;color:#4e5968;padding:6px 10px;font-size:13px}
+  label{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:#f4f5f7;margin-bottom:8px;cursor:pointer}
+  label span{flex:1}
+  label.done{text-decoration:line-through;color:#9aa1ab;background:#e8f6ef}
+  input[type=checkbox]{width:18px;height:18px;accent-color:var(--main)}
+  .rate{margin-top:16px;font-weight:700}
+  .bar{height:8px;border-radius:99px;background:#e5e8eb;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--main);transition:width .3s}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>A현장 작업 전 안전점검 (TBM)</h1>
+  <div class="sub">가상 예시 · 작업 시작 전 항목을 하나씩 확인하세요</div>
+  <div class="add"><input id="newItem" placeholder="점검 항목 추가"><button id="addBtn">추가</button></div>
+  <div id="list"></div>
+  <div class="rate" id="rate"></div>
+  <div class="bar"><i id="barFill" style="width:0"></i></div>
+</div>
+<script>
+  const KEY = 'tbm_demo_items';
+  const defaults = [
+    {text:'안전모·안전화 등 보호구 착용 확인', done:false},
+    {text:'오늘 작업구간 위험요인 공유', done:false},
+    {text:'고소작업 시 안전대 체결 확인', done:false},
+    {text:'장비 작업구간 신호수 배치 확인', done:false},
+    {text:'비상연락망 확인', done:false}
+  ];
+  let items;
+  try { items = JSON.parse(localStorage.getItem(KEY)) || defaults; } catch(e) { items = defaults; }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch(e) {} }
+  function render(){
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    items.forEach((it, idx) => {
+      const l = document.createElement('label');
+      l.className = it.done ? 'done' : '';
+      l.innerHTML = '<input type="checkbox" ' + (it.done ? 'checked' : '') + '><span></span><button class="del" type="button">삭제</button>';
+      l.querySelector('span').textContent = it.text;
+      l.querySelector('input').onchange = e => { it.done = e.target.checked; save(); render(); };
+      l.querySelector('.del').onclick = e => { e.preventDefault(); items.splice(idx, 1); save(); render(); };
+      list.appendChild(l);
+    });
+    const d = items.filter(i => i.done).length;
+    const pct = items.length ? Math.round(d / items.length * 100) : 0;
+    document.getElementById('rate').textContent = '완료 ' + d + ' / ' + items.length + ' (' + pct + '%)';
+    document.getElementById('barFill').style.width = pct + '%';
+  }
+  document.getElementById('addBtn').onclick = () => {
+    const inp = document.getElementById('newItem');
+    const v = inp.value.trim();
+    if (!v) return;
+    items.push({text:v, done:false});
+    inp.value = '';
+    save(); render();
+  };
+  document.getElementById('newItem').onkeydown = e => { if (e.key === 'Enter') document.getElementById('addBtn').click(); };
+  render();
+</script>
+</body>
+</html>
